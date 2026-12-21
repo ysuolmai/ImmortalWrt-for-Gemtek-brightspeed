@@ -1,43 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Import the additional LuCI packages used by OpenWRT-CI. Run after feeds update
-# and before feeds install/defconfig. Existing AN7581 target and device profiles
-# are intentionally untouched.
+# Keep the package origins aligned with OpenWRT-CI's Packages.sh and diy.sh.
+# Match diy.sh by removing feed copies for packages replaced by the maintained tree.
+for package_name in frp luci-app-frp luci-app-frpc luci-app-frps ddns-go luci-app-ddns-go \
+	luci-theme-shadcn luci-app-homeproxy; do
+	find feeds/luci feeds/packages package -maxdepth 5 \
+		\( -type d -o -type l \) -name "$package_name" -prune -exec rm -rf {} + 2>/dev/null || true
+done
 mkdir -p package/ci-plugins
 
-clone_package() {
-	local name="$1" repo="$2" branch="$3" subdir="${4:-}"
-	local dest="package/ci-plugins/$name"
-	if [[ -e "$dest/Makefile" ]]; then return; fi
-	local tmp="$(mktemp -d)"
-	git clone --depth=1 --single-branch --branch "$branch" "$repo" "$tmp/src"
-	if [[ -n "$subdir" ]]; then
-		[[ -f "$tmp/src/$subdir/Makefile" ]] || { echo "missing $name in $repo/$subdir" >&2; exit 1; }
-		cp -a "$tmp/src/$subdir" "$dest"
-	else
-		[[ -f "$tmp/src/Makefile" ]] || { echo "missing Makefile for $name in $repo" >&2; exit 1; }
-		mv "$tmp/src" "$dest"
+clone_repo() {
+	local directory="$1" repository="$2" branch="$3"
+	local destination="package/ci-plugins/$directory"
+	if [[ -d "$destination/.git" ]]; then
+		return
 	fi
-	rm -rf "$tmp"
+	rm -rf "$destination"
+	git clone --depth=1 --single-branch --branch "$branch" \
+		"https://github.com/$repository.git" "$destination"
 }
 
-clone_package luci-app-poweroff https://github.com/esirplayground/luci-app-poweroff.git main
-clone_package luci-app-netbird https://github.com/looong-cat/luci-app-netbird.git main luci-app-netbird
-clone_package luci-app-natmapt https://github.com/muink/luci-app-natmapt.git master
-clone_package luci-app-gecoosac https://github.com/ysuolmai/openwrt-gecoosac.git main luci-app-gecoosac
-
-# Package sources present in ImmortalWrt luci or the custom feed.
-clone_package luci-app-autoreboot https://github.com/immortalwrt/luci.git master applications/luci-app-autoreboot
-clone_package luci-app-cifs-mount https://github.com/immortalwrt/luci.git master applications/luci-app-cifs-mount
-clone_package luci-app-vlmcsd https://github.com/immortalwrt/luci.git master applications/luci-app-vlmcsd
-
-for package in luci-app-autoreboot luci-app-cifs-mount luci-app-ddns-go luci-app-frp \
-	luci-app-gecoosac luci-app-homeproxy luci-app-natmapt luci-app-netbird \
-	luci-app-poweroff luci-app-vlmcsd luci-theme-shadcn; do
-	[[ -f "package/ci-plugins/$package/Makefile" ]] || [[ -f "package/$package/Makefile" ]] || \
-		echo "Package $package is provided by an installed feed"
-done
+# diy.sh installs this collection for the maintained frp, HomeProxy and theme.
+clone_repo ysuolmai-packages ysuolmai/openwrt-packages main
+# Packages.sh extracts these named packages from VIKINGYFY/packages.
+clone_repo viking-packages VIKINGYFY/packages main
+# Exact UPDATE_PACKAGE sources from Packages.sh and diy.sh.
+clone_repo luci-app-ddns-go sirpdboy/luci-app-ddns-go main
+clone_repo luci-app-natmapt muink/luci-app-natmapt master
+clone_repo luci-app-poweroff esirplayground/luci-app-poweroff main
+clone_repo luci-app-netbird looong-cat/luci-app-netbird main
+clone_repo luci-theme-shadcn eamonxg/luci-theme-shadcn main
 
 cat >> .config <<'CONFIG_EOF'
 CONFIG_PACKAGE_luci-app-autoreboot=y
@@ -60,14 +53,4 @@ CONFIG_PACKAGE_netbird=y
 CONFIG_PACKAGE_kmod-tun=y
 CONFIG_PACKAGE_kmod-fs-cifs=y
 CONFIG_PACKAGE_cifsmount=y
-CONFIG_EASYTIER_ENABLE=y
-CONFIG_EASYTIER_LUCI_APP=y
-CONFIG_EASYTIER_LUCI_APP_zh_Hans=y
-CONFIG_EASYTIER_ZEROTIER_COMPAT=y
-CONFIG_EASYTIER_ZEROTIER_LUCI_APP=y
-CONFIG_EASYTIER_ZEROTIER_LUCI_APP_zh_Hans=y
-CONFIG_EASYTIER_ZEROTIER=y
-CONFIG_EASYTIER_ZEROTIER_COMPAT=y
-CONFIG_EASYTIER_ZEROTIER_TCP_KEEPALIVE=y
-CONFIG_PACKAGE_luci-app-zerotier=y
 CONFIG_EOF
