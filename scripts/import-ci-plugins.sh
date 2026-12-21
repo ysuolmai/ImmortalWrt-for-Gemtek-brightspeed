@@ -30,7 +30,6 @@ clone_repo luci-app-ddns-go sirpdboy/luci-app-ddns-go main
 clone_repo luci-app-natmapt muink/luci-app-natmapt master
 clone_repo luci-app-poweroff esirplayground/luci-app-poweroff main
 clone_repo luci-app-netbird looong-cat/luci-app-netbird main
-clone_repo luci-theme-shadcn eamonxg/luci-theme-shadcn main
 
 cat >> .config <<'CONFIG_EOF'
 CONFIG_PACKAGE_luci-app-autoreboot=y
@@ -44,6 +43,9 @@ CONFIG_PACKAGE_luci-app-homeproxy=y
 CONFIG_PACKAGE_luci-app-natmapt=y
 CONFIG_PACKAGE_luci-app-package-manager=y
 CONFIG_PACKAGE_luci-app-poweroff=y
+CONFIG_PACKAGE_luci-app-netbird=y
+CONFIG_PACKAGE_netbird=y
+CONFIG_PACKAGE_kmod-tun=y
 CONFIG_PACKAGE_luci-app-ttyd=y
 CONFIG_PACKAGE_luci-app-vlmcsd=y
 CONFIG_PACKAGE_luci-app-zerotier=y
@@ -51,12 +53,3 @@ CONFIG_PACKAGE_luci-theme-shadcn=y
 CONFIG_PACKAGE_kmod-fs-cifs=y
 CONFIG_PACKAGE_cifsmount=y
 CONFIG_EOF
-
-# NetBird's LuCI app selects nl80211 support, which is forbidden on XG2010G.
-if grep -Fqx 'CONFIG_TARGET_airoha_an7581_DEVICE_gemtek_xr1710g=y' .config; then
-	cat >> .config <<'NETBIRD_EOF'
-CONFIG_PACKAGE_luci-app-netbird=y
-CONFIG_PACKAGE_netbird=y
-CONFIG_PACKAGE_kmod-tun=y
-NETBIRD_EOF
-fi
