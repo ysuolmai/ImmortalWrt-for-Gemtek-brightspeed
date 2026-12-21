@@ -28,7 +28,8 @@ Signed-off-by: Markus Stockhausen <markus.stockhausen@gmx.de>
 +config MDIO_REALTEK_OTTO_SERDES
 +        tristate "Realtek Otto MDIO SerDes interface support"
 +        default MACH_REALTEK_RTL
-+        depends on MACH_REALTEK_RTL || COMPILE_TEST
++        depends on MACH_REALTEK_RTL || ARCH_REALTEK || COMPILE_TEST
++        depends on MFD_SYSCON
 +        help
 +          This driver provides MDIO access to the RTL83xx/RTL93xx SerDes.
 +

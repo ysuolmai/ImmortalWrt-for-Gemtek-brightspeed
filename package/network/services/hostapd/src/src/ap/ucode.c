@@ -292,13 +292,27 @@ bss_reload_vlans(struct hostapd_data *hapd, struct hostapd_bss_config *bss)
 	return 0;
 }
 
-static void
+static int
 __uc_hostapd_bss_stop(struct hostapd_data *hapd)
 {
+	struct hostapd_data *tx_bss = hostapd_mbssid_get_tx_bss(hapd);
 	struct hostapd_iface *iface = hapd->iface;
 
 	if (!hapd->started)
-		return;
+		return 0;
+
+	/* The BSS would start again on the channel that the switch leaves */
+	if (hapd->csa_in_progress || tx_bss->csa_in_progress)
+		return -1;
+
+	if (hostapd_mbssid_profile_drop(hapd))
+		return -1;
+
+	/* The stop ends a channel switch with no event */
+	hostapd_postponed_switches_drop(hapd);
+#ifdef NEED_AP_MLME
+	hostapd_cleanup_cs_params(hapd);
+#endif
 
 	hostapd_bss_deinit_no_free(hapd);
 	hostapd_drv_stop_ap(hapd);
@@ -310,6 +324,10 @@ __uc_hostapd_bss_stop(struct hostapd_data *hapd)
 #endif
 
 	hostapd_free_hapd_data(hapd);
+#if defined(NEED_AP_MLME) && defined(CONFIG_IEEE80211AX)
+	hostapd_postponed_switches_start(iface);
+#endif
+	return 0;
 }
 
 static int
@@ -458,6 +476,9 @@ uc_hostapd_bss_delete(uc_vm_t *vm, size_t nargs)
 
 	if (idx == iface->num_bss)
 		return NULL;
+
+	if (idx && hostapd_mbssid_profile_drop(hapd))
+		return ucv_int64_new(-1);
 
 	for (i = idx + 1; i < iface->num_bss; i++)
 		iface->bss[i - 1] = iface->bss[i];
@@ -949,11 +970,17 @@ uc_hostapd_iface_switch_channel(uc_vm_t *vm, size_t nargs)
 		csa.freq_params.center_freq1 = intval;
 	if ((intval = ucv_int64_get(ucv_object_get(info, "center_freq2", NULL))) && !errno)
 		csa.freq_params.center_freq2 = intval;
+	if (csa.freq_params.bandwidth == 20 && !csa.freq_params.center_freq1)
+		csa.freq_params.center_freq1 = csa.freq_params.freq;
 
 	/* mac80211 completes the switch only if every BSS of the radio
 	 * takes part */
 	for (i = 0; i < iface->num_bss && !ret; i++)
 		ret = hostapd_switch_channel(iface->bss[i], &csa);
+
+	intval = ucv_int64_get(ucv_object_get(info, "vht_capab_160", NULL));
+	if (!ret && !errno)
+		conf->vht_capab_160 = intval & VHT_CAP_160MHZ;
 
 	return ucv_boolean_new(!ret);
 }

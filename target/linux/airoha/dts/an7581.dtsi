@@ -176,6 +176,14 @@
 
 			thermal-sensors = <&thermal 1>;
 		};
+
+		/* Read-only zone; trips stay on the main sensor zone above */
+		cpu_die_thermal: cpu-die-thermal {
+			polling-delay-passive = <0>;
+			polling-delay = <0>;
+
+			thermal-sensors = <&thermal 1>;
+		};
 	};
 
 	clk25m: oscillator {

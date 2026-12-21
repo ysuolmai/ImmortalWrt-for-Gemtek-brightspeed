@@ -161,6 +161,8 @@ function iface_freq_info(iface, config, params)
 		sec_offset = 0;
 
 	for (let line in config.radio.data) {
+		if (params.ch_width == 20)
+			break;
 		if (!sec_offset && match(line, /^ht_capab=.*HT40/)) {
 			sec_offset = null; // auto-detect
 			break;
@@ -2545,6 +2547,7 @@ let main_obj = {
 			up: true,
 			frequency: 0,
 			sec_chan_offset: 0,
+			ch_width: 0,
 			csa: true,
 			csa_count: 0,
 			no_link: true,

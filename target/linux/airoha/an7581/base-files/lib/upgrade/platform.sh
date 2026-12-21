@@ -1,4 +1,4 @@
-RAMFS_COPY_BIN='fitblk fit_check_sign'
+RAMFS_COPY_BIN='fitblk fit_check_sign tr mktemp'
 
 REQUIRE_IMAGE_METADATA=1
 
@@ -41,8 +41,10 @@ platform_check_image() {
 	[ "$#" -gt 1 ] && return 1
 
 	case "$board" in
-	nokia,xg-040g-md)
-		nand_do_platform_check "$board" "$1"
+	gemtek,xr1710g-ubi|\
+	nokia,xg-040g-md-ubi|\
+	quantum,q1000k-ubi)
+		fit_check_image "$1"
 		return $?
 		;;
 	gemtek,xg2010g-ubi|\

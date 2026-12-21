@@ -34,7 +34,7 @@ Signed-off-by: Tvrtko Ursulin <tvrtko.ursulin@igalia.com>
   * default        Allocate on the local node first, or when on a VMA
   *                use the process policy. This is what Linux always did
   *		  in a NUMA aware kernel and still does by, ahem, default.
-@@ -598,6 +601,10 @@ static const struct mempolicy_operations
+@@ -605,6 +608,10 @@ static const struct mempolicy_operations
  		.create = mpol_new_nodemask,
  		.rebind = mpol_rebind_nodemask,
  	},

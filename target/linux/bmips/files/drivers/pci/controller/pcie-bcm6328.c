@@ -24,7 +24,6 @@
 #include <linux/reset.h>
 #include <linux/regmap.h>
 #include <linux/types.h>
-#include <linux/version.h>
 #include <linux/vmalloc.h>
 
 #include "../pci.h"

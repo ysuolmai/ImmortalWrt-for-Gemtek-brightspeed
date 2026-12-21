@@ -17,7 +17,7 @@ Signed-off-by: Phil Elwell <phil@raspberrypi.org>
 
 --- a/drivers/gpio/gpiolib.c
 +++ b/drivers/gpio/gpiolib.c
-@@ -51,6 +51,8 @@
+@@ -52,6 +52,8 @@
   * GPIOs can sometimes cost only an instruction or two per bit.
   */
  

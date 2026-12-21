@@ -20,7 +20,6 @@
 #include <linux/platform_device.h>
 #include <linux/reset.h>
 #include <linux/types.h>
-#include <linux/version.h>
 #include <linux/vmalloc.h>
 
 #include "../pci.h"

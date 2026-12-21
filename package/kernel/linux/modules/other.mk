@@ -1188,9 +1188,7 @@ define KernelPackage/tpm-tis
   TITLE:=TPM TIS 1.2 Interface / TPM 2.0 FIFO Interface
 	DEPENDS:= +kmod-tpm
   KCONFIG:= CONFIG_TCG_TIS
-  FILES:= \
-	$(LINUX_DIR)/drivers/char/tpm/tpm_tis.ko \
-	$(LINUX_DIR)/drivers/char/tpm/tpm_tis_core.ko
+  FILES:=$(LINUX_DIR)/drivers/char/tpm/tpm_tis.ko
   AUTOLOAD:=$(call AutoLoad,20,tpm_tis,1)
 endef
 
@@ -1206,7 +1204,7 @@ $(eval $(call KernelPackage,tpm-tis))
 define KernelPackage/tpm-tis-spi
   SUBMENU:=$(OTHER_MENU)
   TITLE:=TPM TIS 1.3 Interface SPI Interface
-	DEPENDS:= +kmod-tpm-tis +kmod-spi-dev
+  DEPENDS:=+kmod-tpm-tis-core +kmod-spi-dev
   KCONFIG:= CONFIG_TCG_TIS_SPI \
 	CONFIG_TCG_TIS_SPI_CR50=n
   FILES:= \

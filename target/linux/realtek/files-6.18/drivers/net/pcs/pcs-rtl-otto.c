@@ -1353,6 +1353,7 @@ static int rtpcs_838x_sds_config_hw_mode(struct rtpcs_serdes *sds, enum rtpcs_sd
 static int rtpcs_838x_sds_probe(struct rtpcs_serdes *sds)
 {
 	u8 lsb = (5 - sds->id) * 5;
+	int ret;
 
 	sds->type = RTPCS_SDS_TYPE_5G;
 
@@ -1380,6 +1381,9 @@ static int rtpcs_838x_init(struct rtpcs_ctrl *ctrl)
 
 static int rtpcs_838x_sds_post_config(struct rtpcs_serdes *sds, enum rtpcs_sds_mode hw_mode)
 {
+	if (hw_mode == RTPCS_SDS_MODE_QSGMII)
+		rtpcs_sds_arm_linkmon(sds);
+
 	/*
 	 * Run a switch queue reset after the first start of a SerDes. This recovers ports that
 	 * were already connected during boot and will not pass traffic. Sometimes the bug can

@@ -439,17 +439,7 @@ probe/assoc/auth requests via object subscribe.
  		os_snprintf(buf, sizeof(buf), MACSTR, MAC2STR(sta->addr));
  
  	if (authorized) {
-+		static const char * const auth_algs[] = {
-+			[WLAN_AUTH_OPEN] = "open",
-+			[WLAN_AUTH_SHARED_KEY] = "shared",
-+			[WLAN_AUTH_FT] = "ft",
-+			[WLAN_AUTH_SAE] = "sae",
-+			[WLAN_AUTH_FILS_SK] = "fils-sk",
-+			[WLAN_AUTH_FILS_SK_PFS] = "fils-sk-pfs",
-+			[WLAN_AUTH_FILS_PK] = "fils-pk",
-+			[WLAN_AUTH_PASN] = "pasn",
-+		};
-+		const char *auth_alg = NULL;
++		const char *auth_alg;
  		const u8 *dpp_pkhash;
  		const char *keyid;
  		char dpp_pkhash_buf[100];
@@ -470,8 +460,7 @@ probe/assoc/auth requests via object subscribe.
  		}
  #endif /* CONFIG_P2P */
  
-+		if (sta->auth_alg < ARRAY_SIZE(auth_algs))
-+			auth_alg = auth_algs[sta->auth_alg];
++		auth_alg = ap_sta_auth_alg_txt(sta->auth_alg);
 +
 +		if (auth_alg)
 +			os_snprintf(alg_buf, sizeof(alg_buf),
