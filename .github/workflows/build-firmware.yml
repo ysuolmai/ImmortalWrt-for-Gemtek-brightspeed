@@ -82,6 +82,7 @@ jobs:
       - name: Install feeds
         run: |
           ./scripts/feeds update -a
+          bash scripts/import-ci-plugins.sh
           ./scripts/feeds install -a
           bash scripts/fix-stale-golang-host.sh
 
@@ -104,6 +105,7 @@ jobs:
       - name: Configure
         run: |
           bash scripts/prepare-firmware-config.sh '${{ inputs.config_seed }}' .config
+          bash scripts/import-ci-plugins.sh
           # 先让 defconfig 补齐/校正配置，再写入版本字段，避免被默认值覆盖
           make defconfig
           BUILD_DATE='${{ steps.version.outputs.date }}' \
