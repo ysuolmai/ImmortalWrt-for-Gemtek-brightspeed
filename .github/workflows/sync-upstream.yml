@@ -24,7 +24,7 @@ jobs:
       SYNC_DIR: /home/alex/ci/sync-main
       UPSTREAM_URL: https://github.com/immortalwrt/immortalwrt.git
     steps:
-      - name: Sync upstream master into main
+      - name: Sync upstream master into master
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -43,8 +43,8 @@ jobs:
           cd "$SYNC_DIR"
           git remote set-url origin "$REPO_URL"
           ghgit fetch --prune --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
-          git checkout --force -B main origin/main
-          git reset --hard origin/main
+          git checkout --force -B master origin/master
+          git reset --hard origin/master
           git clean -ffdxq
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
@@ -54,16 +54,16 @@ jobs:
           git fetch --no-tags upstream master
 
           if git merge-base --is-ancestor upstream/master HEAD; then
-            echo "No upstream updates (main $(git rev-parse --short HEAD), upstream $(git rev-parse --short upstream/master))"
+            echo "No upstream updates (master $(git rev-parse --short HEAD), upstream $(git rev-parse --short upstream/master))"
             exit 0
           fi
 
-          echo "== merging upstream/master $(git rev-parse --short upstream/master) into main $(git rev-parse --short HEAD)"
+          echo "== merging upstream/master $(git rev-parse --short upstream/master) into master $(git rev-parse --short HEAD)"
           if ! git merge --no-ff --no-edit -m "Merge upstream immortalwrt/immortalwrt into main" upstream/master; then
             echo "::error::Merge conflicts need manual resolution"
             git diff --name-only --diff-filter=U
             exit 1
           fi
 
-          echo "== pushing $(git rev-parse --short HEAD) to main =="
-          ghgit push origin HEAD:main
+          echo "== pushing $(git rev-parse --short HEAD) to master =="
+          ghgit push origin HEAD:master
