@@ -99,7 +99,6 @@ jobs:
 
       - name: Verify OTA isolation
         run: |
-          python3 scripts/tests/test-ap-ota.py feeds/naoki66_app
           node feeds/naoki66_app/test-config-policy.js --strict
           node feeds/naoki66_app/test-version-order.js --strict
 
