@@ -42,15 +42,21 @@ CONFIG_PACKAGE_fullconenat-sonic=y
 CONFIG_PACKAGE_luci-app-gecoosac=y
 CONFIG_PACKAGE_luci-app-homeproxy=y
 CONFIG_PACKAGE_luci-app-natmapt=y
-CONFIG_PACKAGE_luci-app-netbird=y
 CONFIG_PACKAGE_luci-app-package-manager=y
 CONFIG_PACKAGE_luci-app-poweroff=y
 CONFIG_PACKAGE_luci-app-ttyd=y
 CONFIG_PACKAGE_luci-app-vlmcsd=y
 CONFIG_PACKAGE_luci-app-zerotier=y
 CONFIG_PACKAGE_luci-theme-shadcn=y
-CONFIG_PACKAGE_netbird=y
-CONFIG_PACKAGE_kmod-tun=y
 CONFIG_PACKAGE_kmod-fs-cifs=y
 CONFIG_PACKAGE_cifsmount=y
 CONFIG_EOF
+
+# NetBird's LuCI app selects nl80211 support, which is forbidden on XG2010G.
+if grep -Fqx 'CONFIG_TARGET_airoha_an7581_DEVICE_gemtek_xr1710g=y' .config; then
+	cat >> .config <<'NETBIRD_EOF'
+CONFIG_PACKAGE_luci-app-netbird=y
+CONFIG_PACKAGE_netbird=y
+CONFIG_PACKAGE_kmod-tun=y
+NETBIRD_EOF
+fi
