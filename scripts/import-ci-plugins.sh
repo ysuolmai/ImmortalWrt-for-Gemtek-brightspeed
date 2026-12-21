@@ -31,11 +31,10 @@ clone_package luci-app-gecoosac https://github.com/ysuolmai/openwrt-gecoosac.git
 clone_package luci-app-autoreboot https://github.com/immortalwrt/luci.git master applications/luci-app-autoreboot
 clone_package luci-app-cifs-mount https://github.com/immortalwrt/luci.git master applications/luci-app-cifs-mount
 clone_package luci-app-vlmcsd https://github.com/immortalwrt/luci.git master applications/luci-app-vlmcsd
-clone_package luci-app-router-tool https://github.com/ysuolmai/openwrt-packages.git main luci-app-router-tool
 
 for package in luci-app-autoreboot luci-app-cifs-mount luci-app-ddns-go luci-app-frp \
 	luci-app-gecoosac luci-app-homeproxy luci-app-natmapt luci-app-netbird \
-	luci-app-poweroff luci-app-router-tool luci-app-vlmcsd luci-theme-shadcn; do
+	luci-app-poweroff luci-app-vlmcsd luci-theme-shadcn; do
 	[[ -f "package/ci-plugins/$package/Makefile" ]] || [[ -f "package/$package/Makefile" ]] || \
 		echo "Package $package is provided by an installed feed"
 done
@@ -53,7 +52,6 @@ CONFIG_PACKAGE_luci-app-natmapt=y
 CONFIG_PACKAGE_luci-app-netbird=y
 CONFIG_PACKAGE_luci-app-package-manager=y
 CONFIG_PACKAGE_luci-app-poweroff=y
-CONFIG_PACKAGE_luci-app-router-tool=y
 CONFIG_PACKAGE_luci-app-ttyd=y
 CONFIG_PACKAGE_luci-app-vlmcsd=y
 CONFIG_PACKAGE_luci-app-zerotier=y
