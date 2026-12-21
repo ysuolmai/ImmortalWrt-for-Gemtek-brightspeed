@@ -36,8 +36,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +		__br_handle_local_finish(skb);
  	kfree_skb(skb);
  
- 	/* return 1 to signal the okfn() was called so it's ok to use the skb */
-@@ -442,6 +445,17 @@ forward:
+ 	return 0;
+@@ -450,6 +453,18 @@ forward:
  		goto defer_stp_filtering;
  
  	switch (p->state) {
