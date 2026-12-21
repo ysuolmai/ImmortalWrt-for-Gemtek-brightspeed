@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config_seed: [1710.config, 1710-ap.config, 2010.config]
+        config_seed: [1710.config, 2010.config]
     # Pin the runner image: ubuntu-latest migrates to Ubuntu 26 from 2026-10-19
     runs-on: ubuntu-24.04
     permissions:
@@ -61,7 +61,6 @@ jobs:
           echo "version_code=$version_code" >> $GITHUB_OUTPUT
           case '${{ matrix.config_seed }}' in
             1710.config) device_model=XR1710G ;;
-            1710-ap.config) device_model=XR1710G-AP ;;
             2010.config) device_model=XG2010G ;;
             *) echo "Unsupported config seed: ${{ matrix.config_seed }}" >&2; exit 1 ;;
           esac
