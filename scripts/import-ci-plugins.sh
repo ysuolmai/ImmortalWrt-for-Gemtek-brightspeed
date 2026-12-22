@@ -30,10 +30,9 @@ clone_repo luci-app-netbird looong-cat/luci-app-netbird main
 netbird_dir="package/ci-plugins/luci-app-netbird"
 netbird_revision=de70650ff79abd24b114c045473cf16f118a3957
 netbird_patch="$(pwd)/patches/ci-plugins/luci-app-netbird-sso.patch"
-if [[ "$(git -C "$netbird_dir" rev-parse HEAD)" != "$netbird_revision" ]]; then
-	git -C "$netbird_dir" fetch --depth=1 origin "$netbird_revision"
-	git -C "$netbird_dir" checkout --detach "$netbird_revision"
-fi
+git -C "$netbird_dir" fetch --depth=1 origin "$netbird_revision"
+git -C "$netbird_dir" checkout --detach "$netbird_revision"
+git -C "$netbird_dir" reset --hard "$netbird_revision"
 if git -C "$netbird_dir" apply --check "$netbird_patch"; then
 	git -C "$netbird_dir" apply "$netbird_patch"
 else
