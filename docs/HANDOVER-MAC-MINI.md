@@ -5,18 +5,18 @@ Updated 2026-12-22. This note records the current state for the next agent.
 ## Current branches
 
 - `master` is at `352e55abed` (`kernel: remove stale mediatek WED patch`).
-- `codex/sync-upstream-trial-20261221` is at `8f7ff27cf4` and contains the upstream merge trial plus later generic patch removals.
+- Start from the current remote tip of `codex/sync-upstream-trial-20261221`. Actions tested `58b6fce3b8`, whose last firmware code change was `8f7ff27cf4`. The trial merged upstream `78eb1c4aeb`.
 - The trial branch was created from `master`, then merged `upstream/master` with conflict paths resolved to keep the fork side where it existed. The merge commit is `7b6acebf9d`.
 - Do not merge the trial branch to `master` until both device profiles build and the Airoha/Gemtek DTS, image and network behavior have been reviewed.
 
 ## Build state
 
-No local firmware build completed. The local build was stopped at the user's request. `make dirclean` was run afterward. Feeds and the OpenWrt download cache remain in the checkout, and the trial branch is clean apart from this handover document once committed.
+No full firmware build has passed. The previous local attempt was stopped and its build container and temporary toolchain were cleaned up. GNU tar's root check in that attempt was resolved by running the Ubuntu 24.04 build as a regular user.
 
-Two GitHub Actions runs were started and then cancelled:
+- **Trial, both profiles.** Run [50961336871](https://github.com/ysuolmai/ImmortalWrt-for-Gemtek-brightspeed/actions/runs/50961336871) failed during `toolchain/kernel-headers` on Linux 6.18.66. Hunks 1 and 2 of `target/linux/generic/pending-6.18/799-01-net-ethernet-mtk_wed-clear-the-rx-buffer-pointers-af.patch` failed in `drivers/net/ethernet/mediatek/mtk_wed.c` at lines 886 and 902. The upstream merge parent contains `799-02` and `799-03` but has no `799-01` at that path. Compare the entire WED patch sequence and verify it against the exact kernel source before removing or rebasing a patch.
+- **Master, XR1710G.** Run [50961332385](https://github.com/ysuolmai/ImmortalWrt-for-Gemtek-brightspeed/actions/runs/50961332385) reached `package/install` and failed. The saved log and artifact do not show the underlying install error. Reproduce with `make -j1 package/install V=s` once packages are compiled. The XG2010G job was still compiling when checked. Read its final status before drawing a conclusion.
+- **XG2010G voice source.** The trial also logged an `airoha-voice` download failure before continuing into the build. Check the pinned source and mirror hash with a verbose targeted download if this recurs. Preserve the voice package.
 
-- `master`: run `50944762818`
-- `codex/sync-upstream-trial-20261221`: run `50946537657`
 
 Earlier runs failed in kernel patch application. The 6.18 generic bridge patch `150-bridge_allow_receiption_on_disabled_port.patch` and the MediaTek WED patch `798-net-ethernet-mtk_wed-free-the-hw_rro-buffers-once-in.patch` were removed from both branches because their hunks no longer applied. The Argon defaults patch was rebased against the current Argon feed. Those fixes passed the feed patch stage in later runs, but no full firmware build has yet passed.
 
@@ -44,11 +44,11 @@ The source mapping was checked against `OpenWRT-CI/Scripts/Packages.sh` and `Scr
 
 ## Suggested next steps
 
-1. Check this branch and verify both the worktree state and current upstream tip before changing anything.
-2. Inspect the latest failed Actions run logs for the first real `ERROR:` line. Ignore the stale build-log reports already documented above unless they recur.
-3. Run the two profile builds separately on the Mac mini, beginning with XR1710G, then XG2010G. Use a low parallelism setting initially and keep separate logs.
-4. Fix only reproducible failures. For upstream patch failures, compare the fork patch with the exact current kernel source and OpenWRT-CI's equivalent hooks before removing or rebasing anything.
-5. Before considering the upstream trial usable, review all changed Airoha paths and verify each profile produces the expected AN7581 firmware artifacts and passes `check-gemtek-profile-isolation.sh`.
+1. Fetch the trial branch. Build on the Mac mini in a Linux environment with a case-sensitive filesystem and a regular build user. Record the build commit and feed revisions.
+2. Follow the feed, plugin import and config sequence in `.github/workflows/build-firmware.yml`. Reproduce kernel preparation first with `make -j1 toolchain/kernel-headers/compile V=s`. Verify the full generic patch series before another full build.
+3. Use [OpenWRT-CI's diy.sh](https://github.com/ysuolmai/OpenWRT-CI/blob/163d9eb938915147f76542db70769ef86c3eff74/Scripts/diy.sh) and [Packages.sh](https://github.com/ysuolmai/OpenWRT-CI/blob/163d9eb938915147f76542db70769ef86c3eff74/Scripts/Packages.sh) for verified package sources and applicable generic fixes. For NATMapT, the reference also imports `muink/openwrt-natmapt` and `muink/openwrt-stuntman`. Check selected plugins after `defconfig` and in the final package manifests.
+4. Build XR1710G first, then XG2010G. Save separate logs and firmware outputs. Diagnose and retry the smallest failing target with verbose output. Check both `.itb` images and manifests with the repository's artifact and profile isolation scripts. Verify NetBird and its runtime dependencies in both manifests.
+5. Push verified fixes to the trial branch and report the commit, build results, artifact locations and any requested packages still missing.
 
 ## Handy commands
 
