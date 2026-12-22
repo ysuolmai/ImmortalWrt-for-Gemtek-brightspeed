@@ -261,14 +261,9 @@ Signed-off-by: Tianling Shen <cnsztl@gmail.com>
  bool odhcp6c_is_bound(void);
 --- a/src/ra.c
 +++ b/src/ra.c
-@@ -50,6 +50,7 @@
- 
+@@ -51,1 +51,2 @@
  static bool nocarrier = false;
- static bool ptp_link = false;
 +static bool ra_onlink_initialized = false;
- 
- static int sock = -1, rtnl = -1;
- static int if_index = 0;
 @@ -282,6 +283,8 @@ bool ra_link_up(void)
  	if (ret) {
  		notice("carrier => %i event on %s", (int)!nocarrier, if_name);
@@ -320,16 +315,11 @@ Signed-off-by: Tianling Shen <cnsztl@gmail.com>
  		int hlim = 0;
  
  		ssize_t len = recvmsg(sock, &msg, MSG_DONTWAIT);
-@@ -659,6 +688,9 @@ bool ra_process(void)
- 						|| entry->valid < entry->preferred)
- 					continue;
- 
-+				if (pinfo->nd_opt_pi_flags_reserved & ND_OPT_PI_FLAG_ONLINK)
-+					onlink_changed |= ra_update_onlink(entry);
+@@ -683,2 +683,4 @@
+ 					if (pinfo->nd_opt_pi_flags_reserved & ND_OPT_PI_FLAG_ONLINK)
++						onlink_changed |= ra_update_onlink(entry);
 +
- 				if ((pinfo->nd_opt_pi_flags_reserved & ND_OPT_PI_FLAG_ONLINK) && !ptp_link)
- 					changed |= odhcp6c_update_entry(STATE_RA_ROUTE, entry,
- 									ra_holdoff_interval);
+ 						changed |= odhcp6c_update_entry(STATE_RA_ROUTE, entry,
 @@ -752,6 +784,10 @@ bool ra_process(void)
  			}
  		}

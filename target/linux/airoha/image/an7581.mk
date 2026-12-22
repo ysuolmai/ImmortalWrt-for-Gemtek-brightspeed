@@ -239,7 +239,7 @@ define Device/gemtek_xg2010g-common
   PAGESIZE := 2048
   UBINIZE_OPTS := -E 5
   KERNEL_IN_UBI := 1
-  KERNEL := kernel-bin | gzip
+  KERNEL := kernel-bin | libdeflate-gzip
   IMAGES := sysupgrade.itb
   # The dynamic UBI fit volume is recreated to the uploaded image size.
   # The 128 MiB package limit is independent of UBI volume placement.
