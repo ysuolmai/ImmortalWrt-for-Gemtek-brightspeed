@@ -15,15 +15,6 @@ on:
       release_notes:
         description: 'Release Notes'
         required: false
-      build_target:
-        description: 'Firmware target'
-        required: true
-        default: '2010.config'
-        type: choice
-        options:
-          - 2010.config
-          - both
-
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -32,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config_seed: ${{ github.event.inputs.build_target == 'both' && fromJSON('["1710.config","2010.config"]') || fromJSON('["2010.config"]') }}
+        config_seed: [2010.config]
     # Pin the runner image: ubuntu-latest migrates to Ubuntu 26 from 2026-10-19
     runs-on: ubuntu-24.04
     permissions:
@@ -68,7 +59,6 @@ jobs:
           echo "version_number=$version_number" >> $GITHUB_OUTPUT
           echo "version_code=$version_code" >> $GITHUB_OUTPUT
           case '${{ matrix.config_seed }}' in
-            1710.config) device_model=XR1710G ;;
             2010.config) device_model=XG2010G ;;
             *) echo "Unsupported config seed: ${{ matrix.config_seed }}" >&2; exit 1 ;;
           esac
