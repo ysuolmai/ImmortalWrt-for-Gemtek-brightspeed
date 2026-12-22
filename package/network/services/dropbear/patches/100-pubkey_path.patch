@@ -69,7 +69,7 @@
  	m_free(dir);
  	return pathname;
  }
-@@ -537,11 +576,28 @@ out:
+@@ -617,11 +656,28 @@ out:
   * When this path is inside the user's home dir it checks up to and including
   * the home dir, otherwise it checks every path component. */
  static int checkpubkeyperms() {
