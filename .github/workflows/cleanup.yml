@@ -1,0 +1,104 @@
+name: Cleanup old Actions runs and releases
+
+on:
+  schedule:
+    - cron: '30 20 * * 0'
+  workflow_dispatch:
+    inputs:
+      keep_releases:
+        description: 'Number of newest releases to keep'
+        required: false
+        default: '1'
+      keep_runs:
+        description: 'Number of newest completed Actions runs to keep'
+        required: false
+        default: '20'
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      KEEP_RELEASES: ${{ inputs.keep_releases || '1' }}
+      KEEP_RUNS: ${{ inputs.keep_runs || '20' }}
+    steps:
+      - name: Delete old releases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          keep = int(os.environ['KEEP_RELEASES'])
+          if keep < 0:
+              raise SystemExit('KEEP_RELEASES must be non-negative')
+
+          result = subprocess.run(
+              [
+                  'gh', 'release', 'list', '--repo', os.environ['GH_REPO'],
+                  '--limit', '100', '--json', 'tagName,createdAt'
+              ],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          releases = json.loads(result.stdout)
+          releases.sort(key=lambda item: item['createdAt'], reverse=True)
+          old = releases[keep:]
+
+          print(f'Found {len(releases)} releases, keeping {min(keep, len(releases))}.')
+          for release in old:
+              tag = release['tagName']
+              print(f'Deleting release {tag}')
+              subprocess.run(
+                  [
+                      'gh', 'release', 'delete', tag, '--repo', os.environ['GH_REPO'],
+                      '--yes', '--cleanup-tag'
+                  ],
+                  check=True,
+              )
+          PY
+
+      - name: Delete old completed Actions runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+
+          keep = int(os.environ['KEEP_RUNS'])
+          if keep < 0:
+              raise SystemExit('KEEP_RUNS must be non-negative')
+
+          result = subprocess.run(
+              [
+                  'gh', 'run', 'list', '--repo', os.environ['GH_REPO'],
+                  '--status', 'completed', '--limit', '500',
+                  '--json', 'databaseId,createdAt,name,conclusion'
+              ],
+              check=True,
+              capture_output=True,
+              text=True,
+          )
+          runs = json.loads(result.stdout)
+          runs.sort(key=lambda item: item['createdAt'], reverse=True)
+          old = runs[keep:]
+
+          print(f'Found {len(runs)} completed runs, keeping {min(keep, len(runs))}.')
+          for run in old:
+              run_id = str(run['databaseId'])
+              print(f"Deleting run {run_id} ({run['name']}, {run['conclusion']})")
+              subprocess.run(
+                  ['gh', 'run', 'delete', run_id, '--repo', os.environ['GH_REPO']],
+                  check=True,
+              )
+          PY
