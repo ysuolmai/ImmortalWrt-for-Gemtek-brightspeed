@@ -273,48 +273,50 @@ jobs:
           retention-days: 30
         if: always()
 
-      - name: Validate release images
+      - name: Package firmware for release
         if: inputs.release_type != 'none'
         shell: bash
-        run: |
-          cd bin/targets/airoha/an7581
-          shopt -s nullglob
-          images=(*.itb)
-          manifests=(*manifest)
-          (( ${#images[@]} && ${#manifests[@]} )) || {
-            echo "Missing firmware images or package manifests" >&2
-            exit 1
-          }
-          for image in "${images[@]}"; do
-            if [[ "$image" == *-squashfs-sysupgrade.itb ]]; then
-              manifest="${image%-squashfs-sysupgrade.itb}.manifest"
-              [[ -s "$manifest" ]] || {
-                echo "Missing manifest for $image: $manifest" >&2
-                exit 1
-              }
-            fi
-          done
-
-      - name: Build release body
-        if: inputs.release_type != 'none'
-        id: release_body
         env:
           RELEASE_NOTES: ${{ inputs.release_notes }}
+          BUILD_COMMIT: ${{ steps.version.outputs.repo_commit_full }}
         run: |
+          upload="$GITHUB_WORKSPACE/release-assets"
+          mkdir -p "$upload"
+          cd bin/targets/airoha/an7581
+          shopt -s nullglob
+          images=(*-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb)
+          (( ${#images[@]} == 1 )) || {
+            echo "::error::Expected one XG2010G sysupgrade image"
+            exit 1
+          }
+          image=${images[0]}
+          manifest="${image%-squashfs-sysupgrade.itb}.manifest"
+          test -s "$manifest"
+          for package in luci-app-netbird netbird kmod-wireguard kmod-tun luci-app-device-gateway; do
+            grep -q "^$package - " "$manifest" || {
+              echo "::error::Required package $package is missing from $manifest"
+              exit 1
+            }
+          done
+          cp "$image" "$manifest" config.buildinfo "$upload/"
+          build_checksums="$PWD/sha256sums"
+          (
+            cd "$upload"
+            sha256sum --ignore-missing -c "$build_checksums"
+            sha256sum "$image" "$manifest" config.buildinfo > SHA256SUMS
+          )
+
           {
-            printf '%s\n' "$RELEASE_NOTES"
-            echo ""
-            echo "---"
-            echo ""
-            echo "如果您觉得对您有帮助，请我喝杯咖啡吧，让我更有动力持续更新。"
-            echo ""
-            echo '<img width="400" height="400" alt="c6ea388c976395326514814f80d512d5" src="https://github.com/user-attachments/assets/0ac90d58-ac73-4dc1-b926-276e539e5d0f" />'
-          } > /tmp/release_body.md
-          {
-            echo "body<<EOF"
-            cat /tmp/release_body.md
-            echo "EOF"
-          } >> $GITHUB_OUTPUT
+            printf '%s\n\n' "$RELEASE_NOTES"
+            echo 'Gemtek XG2010G · OpenWrt U-Boot UBI 布局'
+            echo
+            printf -- '- 源码 [%s](%s/%s/commit/%s)\n' "$BUILD_COMMIT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$BUILD_COMMIT"
+            printf -- '- 分支 %s\n' "$GITHUB_REF_NAME"
+            printf -- '- 内核 %s\n' "$(awk '$1 == "kernel" {print $3}' "$manifest")"
+            printf -- '- [构建记录](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            echo
+            echo 'LuCI 插件以附件中的固件包清单为准。'
+          } > "$RUNNER_TEMP/release-notes.md"
 
       - name: Prepare release tag
         if: inputs.release_type != 'none'
@@ -327,44 +329,38 @@ jobs:
         id: release
         if: inputs.release_type != 'none'
         continue-on-error: true
-        uses: softprops/action-gh-release@v3
+        # Revision verified by the OpenWRT-CI MTK release workflow.
+        uses: softprops/action-gh-release@81bcb42c54f46a088f17b147b5c05d4110f4e171
         with:
           token: ${{ github.token }}
           tag_name: ${{ format('{0}-{1}-{2}', steps.version.outputs.date, steps.version.outputs.repo_commit, matrix.config_seed) }}
           name: ${{ format('{0} - Gemtek {1} Build ({2})', steps.version.outputs.date, steps.version.outputs.device_model, steps.version.outputs.repo_commit) }}
-          body: ${{ steps.release_body.outputs.body }}
+          body_path: ${{ runner.temp }}/release-notes.md
           draft: false
           prerelease: ${{ inputs.release_type == 'prerelease' }}
-          files: |
-            bin/targets/airoha/an7581/*.itb
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
 
       - name: Retry Release
         id: release_retry
         if: ${{ !cancelled() && steps.release.outcome == 'failure' }}
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@81bcb42c54f46a088f17b147b5c05d4110f4e171
         with:
           token: ${{ github.token }}
           tag_name: ${{ format('{0}-{1}-{2}', steps.version.outputs.date, steps.version.outputs.repo_commit, matrix.config_seed) }}
           name: ${{ format('{0} - Gemtek {1} Build ({2})', steps.version.outputs.date, steps.version.outputs.device_model, steps.version.outputs.repo_commit) }}
-          body: ${{ steps.release_body.outputs.body }}
+          body_path: ${{ runner.temp }}/release-notes.md
           draft: false
           prerelease: ${{ inputs.release_type == 'prerelease' }}
-          files: |
-            bin/targets/airoha/an7581/*.itb
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
 
       - name: Preserve Firmware After Release Failure
         if: ${{ !cancelled() && steps.release_retry.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
           name: gemtek-${{ matrix.config_seed }}-release-failure
-          path: |
-            bin/targets/airoha/an7581/*.itb
-            bin/targets/airoha/an7581/*manifest
-            bin/targets/airoha/an7581/sha256sums
+          path: release-assets/
           if-no-files-found: error
           retention-days: 30
 
