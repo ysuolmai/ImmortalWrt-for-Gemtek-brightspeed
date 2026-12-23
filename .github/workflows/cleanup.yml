@@ -12,7 +12,7 @@ on:
       keep_runs:
         description: 'Number of newest completed Actions runs to keep'
         required: false
-        default: '20'
+        default: '0'
 
 permissions:
   actions: write
