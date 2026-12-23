@@ -6,12 +6,12 @@ on:
       release_type:
         description: 'Release Type'
         required: true
-        default: 'none'
+        default: 'release'
         type: choice
         options:
-          - none
           - release
           - prerelease
+          - none
       release_notes:
         description: 'Release Notes'
         required: false
@@ -233,7 +233,7 @@ jobs:
         if: always()
 
       - name: Validate release images
-        if: github.event.inputs.release_type != 'none'
+        if: inputs.release_type != 'none'
         shell: bash
         run: |
           cd bin/targets/airoha/an7581
@@ -255,10 +255,10 @@ jobs:
           done
 
       - name: Build release body
-        if: github.event.inputs.release_type != 'none'
+        if: inputs.release_type != 'none'
         id: release_body
         env:
-          RELEASE_NOTES: ${{ github.event.inputs.release_notes }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           {
             printf '%s\n' "$RELEASE_NOTES"
@@ -276,14 +276,16 @@ jobs:
           } >> $GITHUB_OUTPUT
 
       - name: Verify release tag
-        if: github.event.inputs.release_type != 'none'
+        if: inputs.release_type != 'none'
         env:
           RELEASE_TAG: ${{ format('{0}-{1}-{2}', steps.version.outputs.date, steps.version.outputs.repo_commit, matrix.config_seed) }}
           BUILD_COMMIT: ${{ steps.version.outputs.repo_commit_full }}
         run: bash scripts/check-release-tag.sh "$RELEASE_TAG" "$BUILD_COMMIT"
 
       - name: Create Release
-        if: github.event.inputs.release_type != 'none'
+        id: release
+        if: inputs.release_type != 'none'
+        continue-on-error: true
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ format('{0}-{1}-{2}', steps.version.outputs.date, steps.version.outputs.repo_commit, matrix.config_seed) }}
@@ -291,8 +293,36 @@ jobs:
           name: ${{ format('{0} - Gemtek {1} Build ({2})', steps.version.outputs.date, steps.version.outputs.device_model, steps.version.outputs.repo_commit) }}
           body: ${{ steps.release_body.outputs.body }}
           draft: false
-          prerelease: ${{ github.event.inputs.release_type == 'prerelease' }}
+          prerelease: ${{ inputs.release_type == 'prerelease' }}
           files: |
             bin/targets/airoha/an7581/*.itb
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Retry Release
+        id: release_retry
+        if: ${{ !cancelled() && steps.release.outcome == 'failure' }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ format('{0}-{1}-{2}', steps.version.outputs.date, steps.version.outputs.repo_commit, matrix.config_seed) }}
+          target_commitish: ${{ steps.version.outputs.repo_commit_full }}
+          name: ${{ format('{0} - Gemtek {1} Build ({2})', steps.version.outputs.date, steps.version.outputs.device_model, steps.version.outputs.repo_commit) }}
+          body: ${{ steps.release_body.outputs.body }}
+          draft: false
+          prerelease: ${{ inputs.release_type == 'prerelease' }}
+          files: |
+            bin/targets/airoha/an7581/*.itb
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Preserve Firmware After Release Failure
+        if: ${{ !cancelled() && steps.release_retry.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gemtek-${{ matrix.config_seed }}-release-failure
+          path: |
+            bin/targets/airoha/an7581/*.itb
+            bin/targets/airoha/an7581/*manifest
+            bin/targets/airoha/an7581/sha256sums
+          if-no-files-found: error
+          retention-days: 30
