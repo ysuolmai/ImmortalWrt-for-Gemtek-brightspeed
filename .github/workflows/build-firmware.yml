@@ -20,6 +20,9 @@ env:
 
 jobs:
   build:
+    outputs:
+      cache_prefix: ${{ steps.cache-values.outputs.cache_prefix }}
+      cache_key: ${{ steps.cache-values.outputs.cache_key }}
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +36,39 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+
+      - name: Initialize cache values
+        id: cache-values
+        shell: bash
+        run: |
+          cache_source=$(printf '%s' "$GITHUB_REPOSITORY" | tr / -)
+          cache_branch=$(printf '%s' "$GITHUB_REF_NAME" | tr / -)
+          cache_prefix="wrt-$cache_source-$cache_branch-airoha-an7581"
+          cache_key="$cache_prefix-$(git rev-parse HEAD)"
+          echo "cache_prefix=$cache_prefix" >> "$GITHUB_OUTPUT"
+          echo "cache_key=$cache_key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore build cache
+        id: cache-restore
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ steps.cache-values.outputs.cache_key }}
+          restore-keys: ${{ steps.cache-values.outputs.cache_prefix }}-
+          path: |
+            .ccache
+            staging_dir/host*
+            staging_dir/tool*
+
+      - name: Prepare restored build cache
+        if: steps.cache-restore.outputs.cache-matched-key != ''
+        shell: bash
+        run: |
+          find staging_dir -type d -name stamp -not -path '*target*' | while read -r directory; do
+            find "$directory" -type f -exec touch {} +
+          done
+          mkdir -p tmp
+          echo '1' > tmp/.build
+          echo 'Restored build cache ${{ steps.cache-restore.outputs.cache-matched-key }}'
 
       - name: Generate build version
         id: version
@@ -76,18 +112,6 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           bash scripts/fix-stale-golang-host.sh
-
-      - name: Restore build cache
-        id: cache-restore
-        uses: actions/cache/restore@v4
-        with:
-          key: gemtek-${{ matrix.config_seed }}-${{ runner.os }}-${{ hashFiles('feeds.conf.default', 'target/linux/airoha/**') }}-${{ github.sha }}
-          restore-keys: |
-            gemtek-${{ matrix.config_seed }}-${{ runner.os }}-${{ hashFiles('feeds.conf.default', 'target/linux/airoha/**') }}-
-          path: |
-            .ccache
-            staging_dir/host*
-            staging_dir/tool*
 
       - name: Select feed providers
         run: FEED_PATCHES_STRICT=1 bash scripts/select-feed-providers.sh
@@ -150,7 +174,8 @@ jobs:
       - name: Build Firmware
         shell: bash
         run: |
-          make -j2 world BUILD_LOG=1 2>&1 | tee build.log
+          mkdir -p "$GITHUB_WORKSPACE/build-reports"
+          make -j2 world BUILD_LOG=1 BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" 2>&1 | tee build.log
 
       - name: Verbose retry on build failure
         if: failure()
@@ -188,11 +213,26 @@ jobs:
             --kernel-config "$kernel_config" \
             --manifest "$manifest"
 
+      - name: Collect build reports
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: bash .github/scripts/collect-build-reports.sh
+
+      - name: Upload build reports
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-reports-${{ matrix.config_seed }}-${{ github.run_attempt }}
+          path: build-reports/
+          retention-days: 7
+
       - name: Save build cache
         if: success() && steps.cache-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          key: gemtek-${{ matrix.config_seed }}-${{ runner.os }}-${{ hashFiles('feeds.conf.default', 'target/linux/airoha/**') }}-${{ github.sha }}
+          key: ${{ steps.cache-values.outputs.cache_key }}
           path: |
             .ccache
             staging_dir/host*
@@ -326,3 +366,45 @@ jobs:
             bin/targets/airoha/an7581/sha256sums
           if-no-files-found: error
           retention-days: 30
+
+  cache-rollover:
+    name: Roll cache generations
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: wrt-cache-rollover-${{github.ref}}-${{needs.build.outputs.cache_prefix}}
+      cancel-in-progress: false
+    permissions:
+      actions: write
+    env:
+      GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+      GH_REPO: ${{github.repository}}
+      WRT_CACHE_PREFIX: ${{needs.build.outputs.cache_prefix}}
+      WRT_CACHE_KEY: ${{needs.build.outputs.cache_key}}
+    steps:
+      - name: Roll Build Cache
+        run: |
+          set -euo pipefail
+
+          CURRENT_CACHE_KEYS=$(gh cache list --repo "$GH_REPO" --key "$WRT_CACHE_KEY" --ref "$GITHUB_REF" --limit 100 --json key --jq '.[].key')
+          CURRENT_CACHE_FOUND=0
+          while IFS= read -r CACHE_KEY; do
+            if [ "$CACHE_KEY" = "$WRT_CACHE_KEY" ]; then
+              CURRENT_CACHE_FOUND=1
+              break
+            fi
+          done <<< "$CURRENT_CACHE_KEYS"
+
+          if [ "$CURRENT_CACHE_FOUND" -ne 1 ]; then
+            echo "skip cache rollover: current cache is not available yet"
+            exit 0
+          fi
+
+          gh cache list --repo "$GH_REPO" --key "$WRT_CACHE_PREFIX-" --ref "$GITHUB_REF" --limit 100 --json id,key --jq '.[] | [.id, .key] | @tsv' |
+            while IFS=$'\t' read -r CACHE_ID CACHE_KEY; do
+              [ -n "$CACHE_ID" ] || continue
+              [ "$CACHE_KEY" = "$WRT_CACHE_KEY" ] && continue
+              gh cache delete "$CACHE_ID" --repo "$GH_REPO" ||
+                echo "warning: failed to delete cache $CACHE_ID ($CACHE_KEY)"
+            done
