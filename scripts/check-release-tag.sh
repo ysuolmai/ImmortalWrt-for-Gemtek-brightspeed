@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 
-# A release action reuses an existing tag and cannot move it with
-# target_commitish. Refuse to publish build artifacts under a different commit.
+# Keep the release tag tied to the commit that produced the firmware.
 set -euo pipefail
 
+create_tag=false
+if [[ "${1:-}" == --create ]]; then
+	create_tag=true
+	shift
+fi
+
 if [[ $# -ne 2 ]]; then
-	echo "Usage: $0 <tag> <build-commit>" >&2
+	echo "Usage: $0 [--create] <tag> <build-commit>" >&2
 	exit 2
 fi
 
@@ -17,7 +22,11 @@ tag_object=$(awk -v ref="$tag_ref" '$2 == ref { print $1 }' <<< "$refs")
 tag_commit=$(awk -v ref="$tag_ref^{}" '$2 == ref { print $1 }' <<< "$refs")
 
 if [[ -z "$tag_object" ]]; then
-	echo "Release tag $1 does not exist; it will be created at $expected."
+	if "$create_tag"; then
+		git push origin "$expected:$tag_ref"
+	else
+		echo "Release tag $1 does not exist."
+	fi
 	exit 0
 fi
 
