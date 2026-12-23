@@ -50,7 +50,7 @@ jobs:
 
       - name: Restore build cache
         id: cache-restore
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           key: ${{ steps.cache-values.outputs.cache_key }}
           restore-keys: ${{ steps.cache-values.outputs.cache_prefix }}-
@@ -230,7 +230,7 @@ jobs:
 
       - name: Save build cache
         if: success() && steps.cache-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           key: ${{ steps.cache-values.outputs.cache_key }}
           path: |
