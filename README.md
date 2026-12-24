@@ -12,7 +12,7 @@
 - 闪存：512 MiB SPI-NAND
 - 光纤：EN7572 xPON 前端，保留 PON、ONU 和语音功能
 - 无 Wi-Fi 配置
-- 内核：Linux 6.18.66
+- 内核：Linux 6.18.68
 - 镜像：`gemtek_xg2010g-ubi`
 - 默认管理地址：`http://192.168.1.1`
 - 默认用户：`root`
