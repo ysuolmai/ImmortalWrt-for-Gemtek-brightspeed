@@ -49,8 +49,9 @@ an7581_setup_interfaces()
 	gemtek,xg2010g-2g-ubi|\
 	gemtek,xg2010g-2g)
 		ucidef_set_hostname "XG2010G"
-		# Panel order is two RTL8261N 10G ports, EN8811H 2.5G, then switch 1G.
-		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 lan4" "pon0"
+		# The edge panel 10GbE WAN/LAN socket is lan1. Keep the other 10GbE,
+		# 2.5GbE and 1GbE sockets in the default LAN bridge.
+		ucidef_set_interfaces_lan_wan "lan2 lan3 lan4" "lan1"
 		;;
 	nokia,valyrian)
 		ucidef_set_interfaces_lan_wan "lan1 lan2 lan3 10g" "wan"
