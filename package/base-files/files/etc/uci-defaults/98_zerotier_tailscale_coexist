@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# Keep ZeroTier from selecting Tailscale as an underlay.
+uci -q set zerotier.global='zerotier'
+uci -q set zerotier.global.local_conf_path='/etc/zerotier.local.conf'
+uci -q commit zerotier
+
+exit 0

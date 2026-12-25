@@ -15,6 +15,14 @@ on:
       release_notes:
         description: 'Release Notes'
         required: false
+      pon:
+        description: 'Include PON, ONU, ToD and voice packages'
+        required: true
+        default: 'enabled'
+        type: choice
+        options:
+          - enabled
+          - disabled
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -123,7 +131,7 @@ jobs:
       - name: Configure
         run: |
           bash scripts/prepare-firmware-config.sh '${{ matrix.config_seed }}' .config
-          bash scripts/import-ci-plugins.sh
+          GEMTEK_PON='${{ inputs.pon }}' bash scripts/import-ci-plugins.sh
           echo 'CONFIG_CCACHE=y' >> .config
           echo 'CONFIG_CCACHE_DIR="$(TOPDIR)/.ccache"' >> .config
           # 先让 defconfig 补齐/校正配置，再写入版本字段，避免被默认值覆盖

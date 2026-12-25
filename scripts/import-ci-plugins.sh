@@ -25,6 +25,10 @@ clone_repo luci-app-netbird looong-cat/luci-app-netbird main
 clone_repo sbwml-openwrt-pkgs sbwml/openwrt_pkgs main
 clone_repo openwrt-gecoosac ysuolmai/openwrt-gecoosac main
 
+# PON is enabled by default. Set GEMTEK_PON=disabled for a firmware without
+# PON, ONU, ToD and voice userland packages.
+bash scripts/set-pon-mode.sh .config "${GEMTEK_PON:-enabled}"
+
 # diy.sh pins the NetBird SSO source revision and patch together.
 netbird_dir="package/ci-plugins/luci-app-netbird"
 netbird_revision=de70650ff79abd24b114c045473cf16f118a3957
@@ -41,7 +45,8 @@ fi
 # Remove feed copies so the maintained HomeProxy, sing-box, frp, ddns-go and
 # theme packages are the only providers used by the build.
 for package_name in frp luci-app-frp luci-app-frpc luci-app-frps \
-	ddns-go luci-app-ddns-go luci-theme-shadcn sing-box luci-app-homeproxy; do
+	ddns-go luci-app-ddns-go luci-theme-shadcn sing-box luci-app-homeproxy \
+	tailscale luci-app-tailscale luci-app-tailscale-community; do
 	find feeds package -maxdepth 5 \
 		-path package/ci-plugins/ysuolmai-packages -prune -o \
 		\( -type d -o -type l \) -name "$package_name" -prune -exec rm -rf {} +
@@ -82,6 +87,9 @@ CONFIG_PACKAGE_conntrack=y
 CONFIG_PACKAGE_kmod-tun=y
 CONFIG_PACKAGE_luci-app-zerotier=y
 CONFIG_PACKAGE_luci-i18n-zerotier-zh-cn=y
+CONFIG_PACKAGE_tailscale=y
+CONFIG_PACKAGE_luci-app-tailscale-community=y
+CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y
 CONFIG_PACKAGE_luci-app-poweroff=y
 CONFIG_PACKAGE_luci-i18n-poweroff-zh-cn=y
 CONFIG_PACKAGE_cpufreq=y

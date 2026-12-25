@@ -36,6 +36,7 @@ XG2010G 使用 OpenWrt U-Boot UBI 布局。刷写前请确认设备已经使用�
 代理和网络服务：
 
 - NetBird、`kmod-wireguard`、`kmod-tun`
+- ZeroTier、Tailscale Community
 - HomeProxy、sing-box
 - frp
 - ddns-go
@@ -70,6 +71,12 @@ make -j$(nproc) V=s
 
 ```sh
 make package/ci-plugins/luci-app-device-gateway/compile V=s
+```
+
+构建时默认包含 PON、ONU、ToD 和语音组件。无须这些功能时，可以关闭它们：
+
+```sh
+GEMTEK_PON=disabled bash scripts/import-ci-plugins.sh
 ```
 
 ## 产物校验
