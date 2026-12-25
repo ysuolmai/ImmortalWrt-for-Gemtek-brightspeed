@@ -57,6 +57,7 @@ run_build() {
 
 	bash scripts/prepare-firmware-config.sh "$config_seed" .config
 	make defconfig
+	GEMTEK_PON="${GEMTEK_PON:-enabled}" bash scripts/set-pon-mode.sh .config
 	bash scripts/set-build-version.sh .config
 	bash scripts/check-ap-profile.sh --config .config
 	bash scripts/check-distfeeds.sh

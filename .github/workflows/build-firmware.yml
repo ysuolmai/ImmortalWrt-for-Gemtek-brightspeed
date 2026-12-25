@@ -136,6 +136,7 @@ jobs:
           echo 'CONFIG_CCACHE_DIR="$(TOPDIR)/.ccache"' >> .config
           # 先让 defconfig 补齐/校正配置，再写入版本字段，避免被默认值覆盖
           make defconfig
+          GEMTEK_PON='${{ inputs.pon }}' bash scripts/set-pon-mode.sh .config
           BUILD_DATE='${{ steps.version.outputs.date }}' \
           BUILD_ID='${{ steps.version.outputs.build_id }}' \
           REPO_COMMIT='${{ steps.version.outputs.repo_commit }}' \

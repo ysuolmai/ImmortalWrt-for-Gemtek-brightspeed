@@ -25,10 +25,6 @@ clone_repo luci-app-netbird looong-cat/luci-app-netbird main
 clone_repo sbwml-openwrt-pkgs sbwml/openwrt_pkgs main
 clone_repo openwrt-gecoosac ysuolmai/openwrt-gecoosac main
 
-# PON is enabled by default. Set GEMTEK_PON=disabled for a firmware without
-# PON, ONU, ToD and voice userland packages.
-bash scripts/set-pon-mode.sh .config "${GEMTEK_PON:-enabled}"
-
 # diy.sh pins the NetBird SSO source revision and patch together.
 netbird_dir="package/ci-plugins/luci-app-netbird"
 netbird_revision=de70650ff79abd24b114c045473cf16f118a3957

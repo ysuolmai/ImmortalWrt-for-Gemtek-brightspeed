@@ -83,6 +83,16 @@ elif grep -Eq '^CONFIG_(TARGET_airoha_an7581_DEVICE|TARGET_DEVICE_airoha_an7581_
 	manifest_required_packages=("${required_packages[@]}" kmod-airoha-tod)
 	forbidden_kernel='CONFIG_MT(76|7996).*=(y|m)'
 	required_kernel='CONFIG_PTP_1588_CLOCK_AIROHA_TOD=m'
+	if ! grep -Fqx 'CONFIG_PACKAGE_airoha-ponctl=y' "$config_file"; then
+		required_packages=(
+			kmod-nf-conntrack-bridge
+			kmod-nft-bridge
+		)
+		manifest_required_packages=("${required_packages[@]}")
+		forbidden_kernel=''
+		required_kernel=''
+		echo "PON package set disabled for $profile"
+	fi
 else
 	echo "unsupported Gemtek profile in $config_file" >&2
 	exit 1

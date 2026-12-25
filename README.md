@@ -64,6 +64,7 @@ XG2010G 固件不包含 Wi-Fi、MediaTek 无线驱动、`bridger` 或 BPF 调度
 bash scripts/fix-stale-golang-host.sh
 cp 2010.config .config
 make defconfig
+GEMTEK_PON=enabled bash scripts/set-pon-mode.sh .config
 make -j$(nproc) V=s
 ```
 
@@ -76,7 +77,9 @@ make package/ci-plugins/luci-app-device-gateway/compile V=s
 构建时默认包含 PON、ONU、ToD 和语音组件。无须这些功能时，可以关闭它们：
 
 ```sh
-GEMTEK_PON=disabled bash scripts/import-ci-plugins.sh
+bash scripts/import-ci-plugins.sh
+make defconfig
+GEMTEK_PON=disabled bash scripts/set-pon-mode.sh .config
 ```
 
 ## 产物校验

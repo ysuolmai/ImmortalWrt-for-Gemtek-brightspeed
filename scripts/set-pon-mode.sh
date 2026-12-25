@@ -75,6 +75,7 @@ for package in "${packages[@]}"; do
 	' "$config_file" > "$config_file.tmp"
 	mv "$config_file.tmp" "$config_file"
 	printf '# CONFIG_PACKAGE_%s is not set\n' "$package" >> "$config_file"
+	printf '# CONFIG_DEFAULT_%s is not set\n' "$package" >> "$config_file"
 done
 
 echo "PON mode disabled, removed PON, ONU and voice packages"
