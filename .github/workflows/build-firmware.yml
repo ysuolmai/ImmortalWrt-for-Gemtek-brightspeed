@@ -137,7 +137,7 @@ jobs:
           bash scripts/check-distfeeds.sh
           bash scripts/check-gemtek-profile-isolation.sh --config .config
           bash scripts/check-ap-profile.sh --config .config
-          grep -q '^CONFIG_VERSION_DIST="ImmortalWrt naoki66 ' .config
+          grep -q '^CONFIG_VERSION_DIST="ImmortalWrt ysuolmai ' .config
           grep -q "^CONFIG_VERSION_PRODUCT=\"${{ steps.version.outputs.device_product }}\"" .config
           grep -q '^CONFIG_VERSION_NUMBER="' .config
           grep -E 'CONFIG_(IMAGEOPT|EXTRA_IMAGE_NAME|VERSIONOPT|VERSION_DIST|VERSION_PRODUCT|VERSION_NUMBER|VERSION_CODE|VERSION_FILENAMES|VERSION_CODE_FILENAMES)[= ]' .config

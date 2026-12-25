@@ -22,6 +22,8 @@ clone_repo() {
 clone_repo ysuolmai-packages ysuolmai/openwrt-packages main
 clone_repo luci-app-poweroff esirplayground/luci-app-poweroff main
 clone_repo luci-app-netbird looong-cat/luci-app-netbird main
+clone_repo sbwml-openwrt-pkgs sbwml/openwrt_pkgs main
+clone_repo openwrt-gecoosac ysuolmai/openwrt-gecoosac main
 
 # diy.sh pins the NetBird SSO source revision and patch together.
 netbird_dir="package/ci-plugins/luci-app-netbird"
@@ -42,6 +44,16 @@ for package_name in frp luci-app-frp luci-app-frpc luci-app-frps \
 	ddns-go luci-app-ddns-go luci-theme-shadcn sing-box luci-app-homeproxy; do
 	find feeds package -maxdepth 5 \
 		-path package/ci-plugins/ysuolmai-packages -prune -o \
+		\( -type d -o -type l \) -name "$package_name" -prune -exec rm -rf {} +
+done
+
+# Keep the three additional OpenWRT-CI packages on their diy.sh sources.
+for package_name in luci-app-nginx luci-app-netspeedtest speedtest-cli \
+	luci-app-gecoosac gecoosac; do
+	find feeds package -maxdepth 5 \
+		-path package/ci-plugins/ysuolmai-packages -prune -o \
+		-path package/ci-plugins/sbwml-openwrt-pkgs -prune -o \
+		-path package/ci-plugins/openwrt-gecoosac -prune -o \
 		\( -type d -o -type l \) -name "$package_name" -prune -exec rm -rf {} +
 done
 
@@ -91,6 +103,12 @@ CONFIG_PACKAGE_openssh-sftp-server=y
 CONFIG_PACKAGE_luci-app-frp=y
 CONFIG_PACKAGE_luci-app-cifs-mount=y
 CONFIG_PACKAGE_luci-app-upnp=y
+CONFIG_PACKAGE_luci-app-nginx=y
+CONFIG_PACKAGE_luci-i18n-nginx-zh-cn=y
+CONFIG_PACKAGE_luci-app-netspeedtest=y
+CONFIG_PACKAGE_speedtest-cli=y
+CONFIG_PACKAGE_gecoosac=y
+CONFIG_PACKAGE_luci-app-gecoosac=y
 CONFIG_PACKAGE_luci-app-pbr=y
 CONFIG_PACKAGE_luci-i18n-pbr-zh-cn=y
 CONFIG_PACKAGE_pbr=y

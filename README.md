@@ -29,6 +29,9 @@ XG2010G 使用 OpenWrt U-Boot UBI 布局。刷写前请确认设备已经使用�
 - `luci-app-upnp`
 - `luci-app-watchcat`、`watchcat`
 - `luci-app-wol`、`etherwake`
+- `luci-app-nginx`、`luci-i18n-nginx-zh-cn`
+- `luci-app-netspeedtest`、`speedtest-cli`
+- `luci-app-gecoosac`、`gecoosac`
 
 代理和网络服务：
 
