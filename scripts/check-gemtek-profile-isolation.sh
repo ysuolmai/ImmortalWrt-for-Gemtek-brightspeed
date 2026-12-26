@@ -89,7 +89,6 @@ elif grep -Eq '^CONFIG_(TARGET_airoha_an7581_DEVICE|TARGET_DEVICE_airoha_an7581_
 			kmod-nft-bridge
 		)
 		manifest_required_packages=("${required_packages[@]}")
-		forbidden_kernel=''
 		required_kernel=''
 		echo "PON package set disabled for $profile"
 	fi

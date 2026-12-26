@@ -26,13 +26,15 @@ clone_repo sbwml-openwrt-pkgs sbwml/openwrt_pkgs main
 clone_repo openwrt-gecoosac ysuolmai/openwrt-gecoosac main
 
 maintained_packages="package/ci-plugins/ysuolmai-packages"
-maintained_patch="$(pwd)/patches/ci-plugins/ysuolmai-homeproxy-ddns-go-fixes.patch"
-if git -C "$maintained_packages" apply --check "$maintained_patch"; then
-	git -C "$maintained_packages" apply "$maintained_patch"
-elif ! git -C "$maintained_packages" apply --reverse --check "$maintained_patch"; then
-	echo "Maintained HomeProxy/DDNS-Go patch no longer matches its source" >&2
-	exit 1
-fi
+for patch_name in ysuolmai-homeproxy-ddns-go-fixes ysuolmai-ddns-go-provider-schema; do
+	maintained_patch="$(pwd)/patches/ci-plugins/$patch_name.patch"
+	if git -C "$maintained_packages" apply --check "$maintained_patch"; then
+		git -C "$maintained_packages" apply "$maintained_patch"
+	elif ! git -C "$maintained_packages" apply --reverse --check "$maintained_patch"; then
+		echo "Maintained package patch no longer matches its source: $patch_name" >&2
+		exit 1
+	fi
+done
 
 # diy.sh pins the NetBird SSO source revision and patch together.
 netbird_dir="package/ci-plugins/luci-app-netbird"

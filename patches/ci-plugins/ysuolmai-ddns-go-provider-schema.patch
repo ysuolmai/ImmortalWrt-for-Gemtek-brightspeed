@@ -1,0 +1,56 @@
+--- a/luci-app-ddns-go/Makefile
++++ b/luci-app-ddns-go/Makefile
+@@ -2,8 +2,8 @@
+ 
+ PKG_NAME:=luci-app-ddns-go
+ PKG_VERSION:=1.0.0
+-PKG_RELEASE:=3
+-PKG_PO_VERSION:=1.0.0-r3
++PKG_RELEASE:=4
++PKG_PO_VERSION:=1.0.0-r4
+ 
+ LUCI_TITLE:=Native LuCI management for DDNS-GO
+ LUCI_DEPENDS:=+ddns-go +rpcd +ucode
+--- a/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/overview.js
++++ b/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/overview.js
+@@ -27,15 +27,17 @@
+ ];
+ 
+ function emptyAddressConfig(version) {
+-	return {
++	var config = {
+ 		Enable: false,
+ 		GetType: 'url',
+ 		URL: version === 4 ? 'https://myip.ipip.net' : 'https://speed.neu6.edu.cn/getIP.php',
+ 		NetInterface: '',
+ 		Cmd: '',
+-		Domains: [],
+-		Ipv6Reg: ''
++		Domains: []
+ 	};
++	if (version === 6)
++		config.Ipv6Reg = '';
++	return config;
+ }
+ 
+ function emptyProvider() {
+@@ -187,15 +189,17 @@
+ 			return {
+ 				node: E('div', { 'class': 'ddns-address' }, [ E('h4', {}, version === 4 ? 'IPv4' : 'IPv6'), enabled.node, getType.node, url.node, iface.node, cmd.node, regex ? regex.node : '', domains.node ]),
+ 				read: function() {
+-					return {
++					var config = {
+ 						Enable: enabled.control.checked,
+ 						GetType: getType.control.value,
+ 						URL: url.control.value.trim(),
+ 						NetInterface: iface.control.value.trim(),
+ 						Cmd: cmd.control.value.trim(),
+-						Ipv6Reg: regex ? regex.control.value.trim() : '',
+ 						Domains: domains.control.value.split(/\r?\n/).map(function(v) { return v.trim(); }).filter(Boolean)
+ 					};
++					if (regex)
++						config.Ipv6Reg = regex.control.value.trim();
++					return config;
+ 				}
+ 			};
+ 		}
