@@ -1,0 +1,140 @@
+diff --git a/ddns-go/src/openwrtapi/client.go b/ddns-go/src/openwrtapi/client.go
+index fb583d1..f531f62 100644
+--- a/ddns-go/src/openwrtapi/client.go
++++ b/ddns-go/src/openwrtapi/client.go
+@@ -3,10 +3,13 @@ package openwrtapi
+ import (
+ 	"bytes"
+ 	"context"
++	"errors"
+ 	"fmt"
+ 	"io"
+ 	"net"
+ 	"net/http"
++	"net/http/httptest"
++	"syscall"
+ 	"time"
+ )
+ 
+@@ -23,6 +26,9 @@ func Call(socketPath, operation string, body []byte) ([]byte, error) {
+ 	default:
+ 		return nil, fmt.Errorf("unsupported OpenWrt operation %q", operation)
+ 	}
++	if socketPath == "" {
++		return callLocal(operation, method, path, body)
++	}
+ 
+ 	transport := &http.Transport{
+ 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+@@ -39,6 +45,9 @@ func Call(socketPath, operation string, body []byte) ([]byte, error) {
+ 	}
+ 	resp, err := client.Do(req)
+ 	if err != nil {
++		if errors.Is(err, syscall.ENOENT) || errors.Is(err, syscall.ECONNREFUSED) {
++			return callLocal(operation, method, path, body)
++		}
+ 		return nil, err
+ 	}
+ 	defer resp.Body.Close()
+@@ -51,3 +60,17 @@ func Call(socketPath, operation string, body []byte) ([]byte, error) {
+ 	}
+ 	return result, nil
+ }
++
++func callLocal(operation, method, path string, body []byte) ([]byte, error) {
++	if operation != "config" && operation != "set-config" {
++		return nil, fmt.Errorf("ddns-go service is not running")
++	}
++	request := httptest.NewRequest(method, "http://local"+path, bytes.NewReader(body))
++	response := httptest.NewRecorder()
++	NewServer("").configuration(response, request)
++	result := response.Body.Bytes()
++	if response.Code >= 300 {
++		return nil, fmt.Errorf("local configuration returned HTTP %d: %s", response.Code, bytes.TrimSpace(result))
++	}
++	return result, nil
++}
+diff --git a/ddns-go/src/openwrtapi/server_test.go b/ddns-go/src/openwrtapi/server_test.go
+index 01867d8..07ade38 100644
+--- a/ddns-go/src/openwrtapi/server_test.go
++++ b/ddns-go/src/openwrtapi/server_test.go
+@@ -85,6 +85,38 @@ func TestCallRejectsUnknownOperation(t *testing.T) {
+ 	}
+ }
+ 
++func TestCallReadsAndWritesConfigWhenServiceIsStopped(t *testing.T) {
++	dir := t.TempDir()
++	configPath := filepath.Join(dir, "ddns-go-config.yaml")
++	socketPath := filepath.Join(dir, "missing", "ddns-go.sock")
++	t.Setenv(util.ConfigFilePathENV, configPath)
++
++	var desired config.Config
++	desired.Lang = "zh-cn"
++	desired.DnsConf = append(desired.DnsConf, config.DnsConfig{Name: "home"})
++	desired.DnsConf[0].DNS.Name = "cloudflare"
++	desired.DnsConf[0].DNS.Secret = "test-token"
++	body, err := json.Marshal(desired)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, err := Call(socketPath, "set-config", body); err != nil {
++		t.Fatal(err)
++	}
++
++	response, err := Call(socketPath, "config", nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	var public config.Config
++	if err := json.Unmarshal(response, &public); err != nil {
++		t.Fatal(err)
++	}
++	if len(public.DnsConf) != 1 || public.DnsConf[0].DNS.Secret != redactedSecret {
++		t.Fatalf("unexpected offline config response: %+v", public.DnsConf)
++	}
++}
++
+ func TestMergeRedactedSecretsAfterDeletion(t *testing.T) {
+ 	current := config.Config{}
+ 	current.DnsConf = append(current.DnsConf,
+diff --git a/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/overview.js b/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/overview.js
+index 92a1715..d8a1514 100644
+--- a/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/overview.js
++++ b/luci-app-ddns-go/htdocs/luci-static/resources/view/ddns-go/overview.js
+@@ -147,7 +147,7 @@ return view.extend({
+ 
+ 	updateEditorState: function() {
+ 		if (this.engineNode)
+-			this.engineNode.hidden = !this.serviceEnabled;
++			this.engineNode.hidden = false;
+ 	},
+ 
+ 	refreshStatus: function() {
+diff --git a/luci-app-ddns-go/root/usr/share/rpcd/ucode/luci.ddns-go b/luci-app-ddns-go/root/usr/share/rpcd/ucode/luci.ddns-go
+index ee6a4da..a31c9cc 100755
+--- a/luci-app-ddns-go/root/usr/share/rpcd/ucode/luci.ddns-go
++++ b/luci-app-ddns-go/root/usr/share/rpcd/ucode/luci.ddns-go
+@@ -5,8 +5,9 @@
+ import { popen } from 'fs';
+ 
+ const BIN = '/usr/bin/ddns-go';
++const CONFIG = '/etc/ddns-go/ddns-go-config.yaml';
+ const SOCKET = '/var/run/ddns-go/admin.sock';
+-const BASE = `${BIN} -openwrt-socket ${SOCKET} -openwrt-call`;
++const BASE = `${BIN} -c ${CONFIG} -openwrt-socket ${SOCKET} -openwrt-call`;
+ 
+ function call_read(operation) {
+ 	let pipe = popen(`${BASE} ${operation} 2>/dev/null`);
+diff --git a/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js b/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js
+index bff37f3..7f26af8 100644
+--- a/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js
++++ b/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js
+@@ -141,7 +141,7 @@ return view.extend({
+ 		let m, s, o, ss, so;
+ 
+ 		let features = data[1],
+-		    hosts = data[2]?.hosts;
++		    hosts = data[2];
+ 
+ 		/* Cache all configured proxy nodes, they will be called multiple times */
+ 		let proxy_nodes = {};
